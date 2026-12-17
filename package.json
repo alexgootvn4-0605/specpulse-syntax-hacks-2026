@@ -1,0 +1,26 @@
+{
+  "name": "specpulse",
+  "version": "1.0.0",
+  "description": "Zero-dependency OpenAPI 3.1 & MCP Tool Schema security linter, breaking-change differ, and contract test generator.",
+  "type": "module",
+  "main": "./engine/linter.mjs",
+  "bin": {
+    "specpulse": "./bin/specpulse.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": [
+    "openapi",
+    "mcp",
+    "security-linter",
+    "owasp-api",
+    "breaking-changes",
+    "contract-testing",
+    "zero-dependency"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

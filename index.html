@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpecPulse — OpenAPI 3.1 & MCP Security Linter, Differ & Contract Test Studio</title>
+  <meta name="description" content="Zero-dependency browser & CLI security linter for OpenAPI 3.1 and MCP tool schemas, breaking-change differ, and contract test generator." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">SP</div>
+        <div>
+          <div class="brand-title">SpecPulse <span class="badge-zero">0-DEP ESM</span></div>
+          <div class="brand-sub">OpenAPI 3.1 &amp; MCP Tool Schema Security Linter · Contract Differ · Test Gen</div>
+        </div>
+      </div>
+
+      <nav class="tab-bar" role="tablist" aria-label="Workspace Views">
+        <button class="tab-btn active" data-tab="linter" role="tab" aria-selected="true">Security Linter</button>
+        <button class="tab-btn" data-tab="diff" role="tab" aria-selected="false">Breaking Diff</button>
+        <button class="tab-btn" data-tab="codegen" role="tab" aria-selected="false">SDK &amp; Tests Gen</button>
+      </nav>
+
+      <div class="top-actions">
+        <button id="btn-export-json" class="btn btn-ghost" title="Download full JSON report">Export JSON</button>
+        <button id="btn-export-md" class="btn btn-primary" title="Download Markdown audit report">Export MD</button>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <div class="sample-group">
+        <span class="toolbar-label">Samples:</span>
+        <button class="chip-btn" data-sample="fintech-v1">Fintech API v1 (Flawed)</button>
+        <button class="chip-btn" data-sample="fintech-v2">Fintech API v2 (Hardened)</button>
+        <button class="chip-btn" data-sample="mcp-devops">MCP DevOps Manifest</button>
+        <button class="chip-btn" data-sample="ecommerce-orders">E-Commerce Orders</button>
+      </div>
+      <div class="file-group">
+        <label class="btn btn-ghost file-upload-btn">
+          Upload JSON/YAML
+          <input type="file" id="file-input-primary" accept=".json,.yaml,.yml" hidden />
+        </label>
+        <button id="btn-format-spec" class="btn btn-ghost">Prettify</button>
+        <button id="btn-run-all" class="btn btn-accent">Analyze Spec</button>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <!-- Left Pane: Spec Editor -->
+      <section class="pane editor-pane">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span id="editor-primary-label">Primary Specification (OpenAPI 3.1 / MCP JSON or YAML)</span>
+          </div>
+          <span id="spec-meta-pill" class="meta-pill">Ready</span>
+        </div>
+        <div class="editor-wrap">
+          <textarea id="spec-input-primary" spellcheck="false" aria-label="Primary specification input"></textarea>
+        </div>
+        <div id="diff-secondary-drawer" class="secondary-drawer hidden">
+          <div class="pane-header">
+            <div class="pane-title">Target v2 Specification (for Breaking Diff)</div>
+            <div class="mini-actions">
+              <button id="btn-load-diff-pair" class="btn btn-xs btn-ghost">Load Fintech v1 → v2</button>
+              <label class="btn btn-xs btn-ghost file-upload-btn">
+                Upload v2
+                <input type="file" id="file-input-v2" accept=".json,.yaml,.yml" hidden />
+              </label>
+            </div>
+          </div>
+          <textarea id="spec-input-v2" spellcheck="false" aria-label="v2 specification input"></textarea>
+        </div>
+      </section>
+
+      <!-- Right Pane: Tab Outputs -->
+      <section class="pane output-pane">
+        <!-- TAB 1: LINTER -->
+        <div id="tab-linter" class="tab-panel active">
+          <div class="score-banner">
+            <div class="gauge-card">
+              <svg class="gauge-svg" viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="gauge-bg" cx="50" cy="50" r="42"></circle>
+                <circle id="gauge-arc" class="gauge-fill" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle>
+              </svg>
+              <div class="gauge-text">
+                <span id="score-value">--</span>
+                <small>Grade <strong id="score-grade">-</strong></small>
+              </div>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-box critical" data-sev-filter="critical">
+                <span class="stat-num" id="count-critical">0</span>
+                <span class="stat-lbl">Critical</span>
+              </div>
+              <div class="stat-box high" data-sev-filter="high">
+                <span class="stat-num" id="count-high">0</span>
+                <span class="stat-lbl">High</span>
+              </div>
+              <div class="stat-box medium" data-sev-filter="medium">
+                <span class="stat-num" id="count-medium">0</span>
+                <span class="stat-lbl">Medium</span>
+              </div>
+              <div class="stat-box low" data-sev-filter="low">
+                <span class="stat-num" id="count-low">0</span>
+                <span class="stat-lbl">Low</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="filter-chips" id="severity-filters">
+              <button class="filter-chip active" data-sev="all">All</button>
+              <button class="filter-chip" data-sev="critical">Critical</button>
+              <button class="filter-chip" data-sev="high">High</button>
+              <button class="filter-chip" data-sev="medium">Medium</button>
+              <button class="filter-chip" data-sev="low">Low</button>
+            </div>
+            <input type="search" id="finding-search" class="search-input" placeholder="Filter by rule, OWASP, path..." />
+          </div>
+
+          <div id="findings-list" class="findings-list"></div>
+        </div>
+
+        <!-- TAB 2: DIFF -->
+        <div id="tab-diff" class="tab-panel">
+          <div class="diff-header-bar">
+            <div>
+              <h2 class="panel-h2">Contract Breaking-Change Analyzer</h2>
+              <p class="panel-sub">Compares Primary (v1) against Target (v2) in the drawer below the editor.</p>
+            </div>
+            <button id="btn-run-diff" class="btn btn-accent">Run Diff</button>
+          </div>
+          <div id="diff-summary-row" class="diff-summary-row"></div>
+          <div id="diff-results" class="findings-list"></div>
+        </div>
+
+        <!-- TAB 3: CODEGEN -->
+        <div id="tab-codegen" class="tab-panel">
+          <div class="codegen-bar">
+            <div class="filter-chips" id="codegen-targets">
+              <button class="filter-chip active" data-gen="typescript">TypeScript Fetch SDK</button>
+              <button class="filter-chip" data-gen="tests">node:test Contract Suite</button>
+              <button class="filter-chip" data-gen="curl">cURL Commands</button>
+            </div>
+            <button id="btn-copy-codegen" class="btn btn-primary">Copy Code</button>
+          </div>
+          <pre id="codegen-output" class="code-viewer"><code></code></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>
+        <strong>SpecPulse</strong> · 100% Client-Side &amp; Node CLI · Zero External Dependencies · MIT License
+      </div>
+      <div class="footer-links">
+        <span>Built with SpecPulse Stack:</span>
+        <a href="https://apify.com/thoughtful_jujube_nf1" target="_blank" rel="noopener noreferrer">Apify Actors</a>
+        <span>·</span>
+        <a href="https://gootventure.gumroad.com" target="_blank" rel="noopener noreferrer">GootVenture Developer Kits</a>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
